@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liquid Match-Cut Type Sequence</title>
+  <style>
+    @font-face {
+      font-family: 'Satoshi';
+      src:
+        local('Satoshi Variable'),
+        local('Satoshi'),
+        url('https://cdn.fontshare.com/wf/TTX2Z3BF3P6Y5BQT3IV2VNOK6FL22KUT/7QYRJOI3JIMYHGY6CH7SOIFRQLZOLNJ6/KFIAZD4RUMEZIYV6FQ3T3GP5PDBDB6JY.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Satoshi';
+      src:
+        local('Satoshi Bold'),
+        local('Satoshi'),
+        url('https://cdn.fontshare.com/wf/LAFFD4SDUCDVQEXFPDC7C53EQ4ZELWQI/PXCT3G6LO6ICM5I3NTYENYPWJAECAWDD/GHM6WVH6MILNYOOCXHXB5GTSGNTMGXZR.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Satoshi';
+      src:
+        local('Satoshi Black'),
+        local('Satoshi'),
+        url('https://cdn.fontshare.com/wf/NHPGVFYUXYXE33DZ75OIT4JFGHITX5PE/PSUTMASCDJTVPERDYJZPN23BVUFUCQIF/J64QX5IPOHK56I2KYUNBQ5M2XWZEYKYX.woff2') format('woff2');
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #4c0f2e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Satoshi', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Fast-paced type-driven vector animation with smooth transitions"></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+
+      let cssW = 0;
+      let cssH = 0;
+      let dpr = 1;
+      const MAX_DPR = 1.5;
+
+      const duration = 14.8;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const colors = {
+        burgundy: [76, 15, 46],
+        pastelGreen: [205, 232, 182],
+        peach: [245, 193, 152],
+        forest: [11, 61, 45],
+        pink: '#ff4eb7',
+        teal: '#0e5b5f',
+        maroon: '#6e1932',
+        typeDark: '#10382b',
+        typeMain: '#f4f1ce',
+        typeAccent: '#ff8fbf',
+        typeHead: '#ffffff',
+        typeMatte: '#1a5a44'
+      };
+
+      const bgStops = [
+        { t: 0.0, c: colors.burgundy },
+        { t: 1.6, c: colors.burgundy },
+        { t: 2.2, c: colors.pastelGreen },
+        { t: 3.7, c: colors.pastelGreen },
+        { t: 4.5, c: colors.peach },
+        { t: 5.9, c: colors.peach },
+        { t: 6.65, c: colors.forest },
+        { t: duration, c: colors.forest }
+      ];
+
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const mix = (a, b, t) => a + (b - a) * t;
+      const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeInCubic = (t) => t * t * t;
+      const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+      const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+      const colorAt = (t) => {
+        for (let i = 0; i < bgStops.length - 1; i += 1) {
+          const a = bgStops[i];
+          const b = bgStops[i + 1];
+          if (t >= a.t && t <= b.t) {
+            const k = easeInOutCubic(seg(t, a.t, b.t));
+            return [
+              (mix(a.c[0], b.c[0], k) + 0.5) | 0,
+              (mix(a.c[1], b.c[1], k) + 0.5) | 0,
+              (mix(a.c[2], b.c[2], k) + 0.5) | 0
+            ];
+          }
+        }
+        return bgStops[bgStops.length - 1].c;
+      };
+
+      const resize = () => {
+        cssW = window.innerWidth;
+        cssH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+        canvas.width = Math.max(1, (cssW * dpr) | 0);
+        canvas.height = Math.max(1, (cssH * dpr) | 0);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+      };
+
+      window.addEventListener('resize', resize, { passive: true });
+      resize();
+
+      const designW = 1920;
+      const designH = 1080;
+
+      const withDesignSpace = (fn) => {
+        const fit = Math.max(cssW / designW, cssH / designH);
+        const x = (cssW - designW * fit) * 0.5;
+        const y = (cssH - designH * fit) * 0.5;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(fit, fit);
+        fn();
+        ctx.restore();
+      };
+
+      const drawBackground = (t) => {
+        const c = colorAt(t);
+        ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+        ctx.fillRect(0, 0, cssW, cssH);
+      };
+
+      const drawGlyph = ({
+        text,
+        x,
+        y,
+        size,
+        weight,
+        color,
+        alpha = 1,
+        scale = 1,
+        rotate = 0,
+        stroke = null,
+        strokeWidth = 0,
+        align = 'center'
+      }) => {
+        if (alpha <= 0.001) {
+          return;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.rotate(rotate);
+        ctx.scale(scale, scale);
+
+        ctx.font = `${weight} ${size}px 'Satoshi', sans-serif`;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+
+        if (stroke && strokeWidth > 0) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = strokeWidth;
+          ctx.strokeText(text, 0, 0);
+        }
+
+        ctx.fillStyle = color;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      };
+
+      const letterSequenceStart = 6.5;
+      const letterStep = 1.2;
+      const letterSpan = 2.25;
+
+      const letterFrames = [
+        { key: 'G', x: 640, y: 612, scale: 3.35, rot: -12, width: 28, size: 340 },
+        { key: 'O', x: 1120, y: 560, scale: 3.56, rot: 8, width: 25, size: 320 },
+        { key: 'I', x: 1225, y: 545, scale: 4.0, rot: 2, width: 30, size: 340 },
+        { key: 'N', x: 890, y: 635, scale: 3.2, rot: -8, width: 28, size: 330 },
+        { key: 'G', x: 650, y: 560, scale: 3.55, rot: 9, width: 28, size: 340 }
+      ];
+
+      const drawPinkArchType = (t) => {
+        const rise = easeOutQuint(seg(t, 0.0, 1.15));
+        const blast = easeInOutCubic(seg(t, 1.15, 2.2));
+        const scale = blast > 0 ? mix(1.0, 6.8, blast) : mix(0.23, 1.0, rise);
+        const y = blast > 0 ? mix(0, -90, blast) : mix(440, 0, rise);
+        const alpha = blast > 0 ? mix(1, 0, Math.pow(blast, 1.35)) : (t <= 2.2 ? 1 : 0);
+
+        drawGlyph({
+          text: 'U',
+          x: 960,
+          y: 940 + y,
+          size: 840,
+          weight: 900,
+          color: colors.pink,
+          alpha,
+          scale
+        });
+
+        drawGlyph({
+          text: 'U',
+          x: 960,
+          y: 926 + y,
+          size: 840,
+          weight: 900,
+          color: colors.pink,
+          alpha: alpha * 0.22,
+          scale: scale * 1.05
+        });
+      };
+
+      const drawTunnelType = (t) => {
+        const rise = easeOutCubic(seg(t, 2.0, 3.45));
+        const push = easeInCubic(seg(t, 3.45, 4.5));
+        const scale = mix(0.12, 1.0, rise) * mix(1.0, 7.6, push);
+        const y = mix(290, 0, rise) + mix(0, -110, push);
+        const alpha = t < 1.9 ? 0 : mix(1, 0.02, Math.pow(push, 1.25));
+
+        if (alpha <= 0.001) {
+          return;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(960, 860 + y);
+        ctx.scale(scale, scale);
+        ctx.font = `900 880px 'Satoshi', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = colors.teal;
+        ctx.lineWidth = mix(66, 120, push);
+        ctx.strokeText('U', 0, 0);
+        ctx.restore();
+      };
+
+      const drawArrowType = (t) => {
+        const arrowIn = easeOutExpo(seg(t, 3.95, 4.55));
+        const arrowSlam = easeOutCubic(seg(t, 4.55, 4.95));
+        const arrowOut = easeInCubic(seg(t, 5.15, 5.92));
+        const sweep = easeOutCubic(seg(t, 4.0, 4.42));
+
+        const x = mix(-980, -16, arrowIn) + mix(0, 108, arrowSlam) + mix(0, 218, arrowOut);
+        const y = mix(-620, -26, arrowIn) + mix(0, 84, arrowSlam) + mix(0, 205, arrowOut);
+        const rot = (mix(-38, -5, arrowIn) + mix(0, 11, arrowSlam) + mix(0, 18, arrowOut)) * Math.PI / 180;
+        const scale = mix(0.74, 1.1, arrowIn) * mix(1, 1.11, arrowSlam) * mix(1, 5.6, arrowOut);
+        const alpha = clamp(arrowIn * 1.35, 0, 1) * (1 - arrowOut * 0.94);
+
+        if (alpha <= 0.001) {
+          return;
+        }
+
+        const text = '=====>';
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(960 + x, 540 + y);
+        ctx.rotate(rot);
+        ctx.scale(scale, scale);
+        ctx.font = `900 340px 'Satoshi', sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        const width = ctx.measureText(text).width;
+        const revealW = clamp(width * sweep + 180, 0, width + 180);
+
+        const smear = clamp(1 - sweep + arrowOut * 1.1, 0, 1);
+        if (smear > 0.03) {
+          ctx.save();
+          ctx.globalAlpha *= 0.26 * smear;
+          ctx.translate(-180 * smear, -120 * smear);
+          ctx.fillStyle = colors.maroon;
+          ctx.fillText(text, -690, 0);
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalAlpha *= 0.12 * smear;
+          ctx.translate(-290 * smear, -210 * smear);
+          ctx.fillStyle = colors.maroon;
+          ctx.fillText(text, -690, 0);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-720, -360, revealW, 720);
+        ctx.clip();
+        ctx.fillStyle = colors.maroon;
+        ctx.fillText(text, -690, 0);
+        ctx.restore();
+
+        ctx.restore();
+      };
+
+      const drawTracedLettersType = (t) => {
+        for (let i = 0; i < letterFrames.length; i += 1) {
+          const frame = letterFrames[i];
+          const s = letterSequenceStart + i * letterStep;
+          const e = s + letterSpan;
+
+          if (t < s || t > e) {
+            continue;
+          }
+
+          const local = (t - s) / letterSpan;
+          const enter = easeOutCubic(seg(local, 0.0, 0.2));
+          const exit = easeInCubic(seg(local, 0.82, 1.0));
+          const alpha = enter * (1 - exit);
+          if (alpha <= 0.001) {
+            continue;
+          }
+
+          const trace = easeInOutCubic(seg(local, 0.06, 0.78));
+          const reveal = clamp(trace + seg(local, 0.78, 0.93) * 0.05, 0, 1);
+          const drift = easeInOutCubic(seg(local, 0, 1));
+
+          const x = frame.x + mix(-60, 46, drift);
+          const y = frame.y + mix(34, -28, drift);
+          const scale = frame.scale * mix(1.15, 0.92, drift);
+          const rot = (frame.rot + mix(-2.4, 2.1, drift)) * Math.PI / 180;
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+
+          ctx.font = `900 ${frame.size}px 'Satoshi', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const w = ctx.measureText(frame.key).width;
+          const clipLeft = -w * 0.66;
+          const clipW = w * 1.32 * reveal;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(clipLeft, -frame.size * 0.95, clipW, frame.size * 1.9);
+          ctx.clip();
+
+          ctx.globalAlpha = alpha * 0.34;
+          ctx.strokeStyle = colors.typeDark;
+          ctx.lineWidth = frame.width * 1.95;
+          ctx.strokeText(frame.key, 0, 0);
+
+          ctx.globalAlpha = alpha * 0.24;
+          ctx.strokeStyle = colors.typeMatte;
+          ctx.lineWidth = frame.width * 1.35;
+          ctx.strokeText(frame.key, 0, 0);
+
+          ctx.globalAlpha = alpha * 0.98;
+          ctx.strokeStyle = colors.typeMain;
+          ctx.lineWidth = frame.width;
+          ctx.strokeText(frame.key, 0, 0);
+
+          ctx.globalAlpha = alpha * 0.75;
+          ctx.translate(frame.width * 0.07, -frame.width * 0.1);
+          ctx.strokeStyle = colors.typeAccent;
+          ctx.lineWidth = frame.width * 0.34;
+          ctx.strokeText(frame.key, 0, 0);
+
+          ctx.restore();
+
+          const headX = clipLeft + clipW;
+          ctx.globalAlpha = alpha;
+          ctx.font = `900 ${Math.max(24, frame.width * 2.4)}px 'Satoshi', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = colors.typeHead;
+          ctx.fillText('.', headX, -frame.width * 0.06);
+
+          ctx.restore();
+        }
+      };
+
+      const drawReduced = () => {
+        ctx.fillStyle = 'rgb(11,61,45)';
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        withDesignSpace(() => {
+          drawGlyph({
+            text: 'G',
+            x: 960,
+            y: 560,
+            size: 980,
+            weight: 900,
+            color: colors.typeMain,
+            alpha: 1,
+            scale: 1,
+            stroke: colors.typeDark,
+            strokeWidth: 26
+          });
+        });
+      };
+
+      const start = performance.now();
+
+      const drawFrame = (now) => {
+        if (reduceMotion) {
+          drawReduced();
+          return;
+        }
+
+        const t = ((now - start) * 0.001) % duration;
+        drawBackground(t);
+
+        withDesignSpace(() => {
+          const pinkBlast = easeInOutCubic(seg(t, 1.15, 2.2));
+          const tunnelPush = easeInCubic(seg(t, 3.45, 4.5));
+          const arrowOut = easeInCubic(seg(t, 5.15, 5.92));
+          const letterDrift = easeInOutCubic(seg(t, letterSequenceStart, duration - 0.7));
+
+          const cam = 1 + 0.03 * pinkBlast + 0.06 * tunnelPush + 0.09 * arrowOut + 0.2 * letterDrift;
+          const camX = mix(0, 22, letterDrift);
+          const camY = mix(0, -16, letterDrift);
+
+          ctx.save();
+          ctx.translate(960 + camX, 540 + camY);
+          ctx.scale(cam, cam);
+          ctx.translate(-960, -540);
+
+          drawPinkArchType(t);
+          drawTunnelType(t);
+          drawArrowType(t);
+          drawTracedLettersType(t);
+
+          ctx.restore();
+        });
+
+        requestAnimationFrame(drawFrame);
+      };
+
+      requestAnimationFrame(drawFrame);
+    })();
+  </script>
+</body>
+</html>
